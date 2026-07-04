@@ -1,9 +1,12 @@
 # genesis/systems/reproduction_system.py
 
+import dataclasses
+
 from genesis.components.belief import Beliefs
 from genesis.components.body import Body
 from genesis.components.brain import Brain
 from genesis.components.culture import Culture
+from genesis.components.diet import Diet
 from genesis.components.emotion import Emotion
 from genesis.components.genetics import Genome, mix_genomes
 from genesis.components.identity import Identity
@@ -11,6 +14,7 @@ from genesis.components.inventory import Inventory
 from genesis.components.memory import MemoryStore
 from genesis.components.needs import Needs
 from genesis.components.position import Position
+from genesis.components.species import Species
 from genesis.components.vision import Vision
 from genesis.ecs.query import Query
 from genesis.ecs.system import System
@@ -59,8 +63,13 @@ class ReproductionSystem(System):
         grid.rebuild_index(world.get_component(Position))
         positions = world.get_component(Position)
 
-        # parceiro escolhido: o menor id adjacente maior que o próprio —
-        # exatamente a ordem da antiga varredura por pares
+        species = world.get_component(Species)
+
+        def kind_of(eid):
+            return species[eid].kind if eid in species else ""
+
+        # parceiro escolhido: o menor id adjacente maior que o próprio,
+        # da mesma espécie — lobos geram lobos, humanos geram humanos
         paired = set()
         for eid_a, body_a in adults.items():
             if eid_a in paired:
@@ -68,6 +77,8 @@ class ReproductionSystem(System):
             pos_a = positions[eid_a]
             for eid_b in grid.entities_within(pos_a.x, pos_a.y, 1):
                 if eid_b <= eid_a or eid_b in paired or eid_b not in adults:
+                    continue
+                if kind_of(eid_b) != kind_of(eid_a):
                     continue
                 self._birth(world, eid_a, eid_b, pos_a)
                 body_a.fertility_cooldown = self.COOLDOWN
@@ -94,7 +105,10 @@ class ReproductionSystem(System):
         x, y = grid.clamp(position.x + rng.randint(-1, 1),
                           position.y + rng.randint(-1, 1))
 
-        child = world.create_entity(
+        parent_needs = world.get(parent_a, Needs)
+        hunger_rate = parent_needs.hunger_rate if parent_needs else 0.0035
+
+        components = [
             Position(x, y),
             Body(
                 age=0,
@@ -102,7 +116,7 @@ class ReproductionSystem(System):
                 lifespan=rng.randint(6000, 9000),
                 speed=genome.get("speed"),
             ),
-            Needs(hunger=0.3, energy=0.9),
+            Needs(hunger=0.3, energy=0.9, hunger_rate=hunger_rate),
             Vision(radius=int(genome.get("vision", 6))),
             MemoryStore(),
             Emotion(),
@@ -116,7 +130,18 @@ class ReproductionSystem(System):
             Inventory(),
             genome,
             Brain(),
-        )
+        ]
+
+        # o filho herda espécie e dieta dos pais (pais pareiam apenas
+        # dentro da mesma espécie, então o pai A basta)
+        parent_species = world.get(parent_a, Species)
+        if parent_species is not None:
+            components.append(Species(parent_species.kind))
+        parent_diet = world.get(parent_a, Diet)
+        if parent_diet is not None:
+            components.append(dataclasses.replace(parent_diet))
+
+        child = world.create_entity(*components)
 
         stats = world.try_resource(Stats)
         if stats is not None:

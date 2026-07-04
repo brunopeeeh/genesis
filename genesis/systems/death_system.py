@@ -1,6 +1,7 @@
 # genesis/systems/death_system.py
 
 from genesis.components.body import Body
+from genesis.components.food import Food
 from genesis.components.lifecycle import Lifecycle
 from genesis.components.position import Position
 from genesis.components.species import Species
@@ -40,6 +41,9 @@ class DeathSystem(System):
                 Position(x, y),
                 Species("corpse"),
                 Lifecycle(stages=corpse_stages()),
+                # cadáver fresco é carniça — comida para quem o tem na
+                # dieta; o FaunaSystem retira o Food quando restam ossos
+                Food(nutrition=0.6),
             )
 
             if stats is not None:
@@ -48,6 +52,8 @@ class DeathSystem(System):
                     stats.deaths_by_starvation += 1
                 elif reason == "old_age":
                     stats.deaths_by_old_age += 1
+                elif reason == "violence":
+                    stats.deaths_by_violence += 1
 
             if bus is not None:
                 bus.publish(AgentDied(entity_id=eid, reason=reason, x=x, y=y))

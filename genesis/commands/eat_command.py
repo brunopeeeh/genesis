@@ -3,11 +3,13 @@
 from dataclasses import dataclass
 
 from genesis.components.brain import Brain
+from genesis.components.diet import Diet
 from genesis.components.food import Food
 from genesis.components.lifecycle import Lifecycle
 from genesis.components.memory import MemoryStore
 from genesis.components.needs import Needs
 from genesis.components.position import Position
+from genesis.components.species import Species
 from genesis.ecs.query import Query
 from genesis.events.bus import EventBus
 from genesis.events.domain import EatCompleted
@@ -30,11 +32,20 @@ class EatCommand(Command):
         if position is None or needs is None:
             return True
 
+        diet = world.get(entity_id, Diet)
+
         target = None
         for food_id, food, food_pos in Query(world).all(Food, Position):
-            if food_pos.x == position.x and food_pos.y == position.y:
-                target = (food_id, food)
-                break
+            if food_pos.x != position.x or food_pos.y != position.y:
+                continue
+            # só come o que está na dieta (sem dieta, come qualquer Food)
+            if diet is not None and diet.food_kinds:
+                food_species = world.get(food_id, Species)
+                kind = food_species.kind if food_species else ""
+                if kind not in diet.food_kinds:
+                    continue
+            target = (food_id, food)
+            break
 
         memory = world.get(entity_id, MemoryStore)
 

@@ -50,6 +50,23 @@ class ReflectionSystem(System):
                     old_value=round(old, 4), new_value=new,
                 ))
 
+            # -------- perigo vivido: quem viu ameaças fica mais medroso
+            recent_threats = [
+                m for m in memory.of_kind("threat_seen")
+                if clock.tick - m.tick <= RECENT_WINDOW
+            ]
+            if recent_threats or "danger_priority" in beliefs.weights:
+                target = min(1.8, 1.0 + 0.25 * len(recent_threats))
+                old = beliefs.get("danger_priority")
+                new = round(old * 0.8 + target * 0.2, 4)
+                beliefs.set("danger_priority", new)
+
+                if bus is not None and abs(new - old) > 0.02:
+                    bus.publish(BeliefChanged(
+                        entity_id=eid, concept="danger_priority",
+                        old_value=round(old, 4), new_value=new,
+                    ))
+
         # -------- difusão social: crenças convergem entre vizinhos
         # o índice da percepção está defasado (houve movimento e
         # nascimentos desde então); reconstruir custa O(N) uma vez por dia

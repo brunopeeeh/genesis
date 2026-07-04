@@ -16,5 +16,6 @@ class Stats(Resource):
     deaths: int = 0
     deaths_by_starvation: int = 0
     deaths_by_old_age: int = 0
+    deaths_by_violence: int = 0
     meals: int = 0
     trees_sprouted: int = 0

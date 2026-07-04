@@ -22,6 +22,7 @@ class SimulationConfig(Resource):
     world_width: int = 24
     world_height: int = 24
     initial_agents: int = 5
+    initial_wolves: int = 1
     initial_trees: int = 10
     max_population: int = 40
 
@@ -42,7 +43,8 @@ class SimulationConfig(Resource):
             world_width=64,
             world_height=64,
             initial_agents=300,
-            initial_trees=220,
+            initial_wolves=6,
+            initial_trees=320,
             max_population=900,
             record_causality=False,
             snapshot_every=200,
@@ -56,6 +58,7 @@ class SimulationConfig(Resource):
             world_width=160,
             world_height=160,
             initial_agents=2000,
+            initial_wolves=100,
             initial_trees=1500,
             max_population=8000,
             record_history=False,

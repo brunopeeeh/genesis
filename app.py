@@ -7,8 +7,6 @@
 import argparse
 import time
 
-from genesis.components.body import Body
-from genesis.components.brain import Brain
 from genesis.components.food import Food
 from genesis.components.species import Species
 from genesis.ecs.query import Query
@@ -22,10 +20,16 @@ from genesis.simulation.builder import build_simulation
 
 def census(world):
     query = Query(world)
-    agents = sum(1 for _ in query.all(Body, Brain))
+    humans = wolves = trees = 0
+    for _, species in query.all(Species):
+        if species.kind == "human":
+            humans += 1
+        elif species.kind == "wolf":
+            wolves += 1
+        elif species.kind == "tree":
+            trees += 1
     foods = sum(1 for _ in query.all(Food))
-    trees = sum(1 for _, s in query.all(Species) if s.kind == "tree")
-    return agents, trees, foods
+    return humans, wolves, trees, foods
 
 
 def main():
@@ -50,16 +54,18 @@ def main():
         block = min(args.report_every, args.ticks - block_start)
         simulation.run(block)
         clock = world.get_resource(Clock)
-        agents, trees, foods = census(world)
+        humans, wolves, trees, foods = census(world)
         print(f"  tick {clock.tick:>6} (dia {clock.day:>3}, ano {clock.year}) | "
-              f"agentes {agents:>5} | árvores {trees:>5} | comida {foods:>5}")
+              f"humanos {humans:>5} | lobos {wolves:>4} | "
+              f"árvores {trees:>5} | comida {foods:>5}")
     elapsed = time.perf_counter() - started
 
     stats = world.get_resource(Stats)
     print(f"\n{args.ticks} ticks em {elapsed:.1f}s "
           f"({args.ticks / max(elapsed, 1e-9):,.0f} ticks/s)")
     print(f"nascimentos {stats.births} | mortes {stats.deaths} "
-          f"(fome {stats.deaths_by_starvation}, velhice {stats.deaths_by_old_age}) | "
+          f"(fome {stats.deaths_by_starvation}, velhice {stats.deaths_by_old_age}, "
+          f"violência {stats.deaths_by_violence}) | "
           f"refeições {stats.meals}")
 
     history = world.try_resource(EventHistory)

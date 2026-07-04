@@ -25,20 +25,21 @@ Ordem canônica (definida em `simulation/builder.py`):
  1. ClockSystem         o tempo passa
  2. WeatherSystem       chuva/sol; umidade no terreno; evaporação
  3. LifecycleSystem     todo ciclo avança (árvores, frutos, cadáveres)
- 4. FloraSystem         ecologia: frutificação, fertilidade, novas sementes
- 5. NeedsSystem         fisiologia: fome cresce, energia cai
- 6. SpatialIndexSystem  reconstrói o índice espacial (cache derivado)
- 7. PerceptionSystem    Observation → Knowledge (memórias)
- 8. PlanningSystem      Needs → Drives → Utility → Goal → Planner
- 9. ActionSystem        Executor: consome o plano, um comando por tick
-10. MovementSystem      aplica MoveOrder; custo vem do terreno (lama)
-11. AgingSystem         envelhecimento; senescência corrói a saúde
-12. ReproductionSystem  adultos saudáveis adjacentes geram filhos (genética)
-13. MemorySystem        memórias decaem; as fracas são esquecidas
-14. ReflectionSystem    diário: memórias viram crenças; crenças se difundem
-15. EmotionSystem       valência/ativação reagem a eventos e decaem
-16. DeathSystem         saúde zero → cadáver (que é só outro ciclo)
-17. SnapshotSystem      censo + hash (desligado no perfil macro)
+ 4. FloraSystem         ecologia vegetal: frutos, fertilidade, sementes
+ 5. FaunaSystem         ecologia animal: cadáver é carniça até virar ossos
+ 6. NeedsSystem         fisiologia: fome cresce, energia cai
+ 7. SpatialIndexSystem  reconstrói o índice espacial (cache derivado)
+ 8. PerceptionSystem    Observation → Knowledge (comida, presas, ameaças)
+ 9. PlanningSystem      Needs → Drives → Utility → Goal → Planner
+10. ActionSystem        Executor: consome o plano, um comando por tick
+11. MovementSystem      aplica MoveOrder; custo vem do terreno (lama)
+12. AgingSystem         envelhecimento; senescência corrói a saúde
+13. ReproductionSystem  adultos saudáveis adjacentes geram filhos (genética)
+14. MemorySystem        memórias decaem; as fracas são esquecidas
+15. ReflectionSystem    diário: memórias viram crenças; crenças se difundem
+16. EmotionSystem       valência/ativação reagem a eventos e decaem
+17. DeathSystem         saúde zero → cadáver (que é só outro ciclo)
+18. SnapshotSystem      censo + hash (desligado no perfil macro)
 ```
 
 Física primeiro, cognição no meio, consequências no fim.
@@ -46,16 +47,24 @@ Física primeiro, cognição no meio, consequências no fim.
 ## O cérebro (PlanningSystem)
 
 ```
-Needs(hunger, energy)
-  → Drives      hunger² , (1-energy)²          [urgência não-linear]
+Needs(hunger, energy) + Memories(threat_seen)
+  → Drives      hunger² , (1-energy)² , medo   [urgência não-linear]
   → Beliefs     drive × food_priority          [aprendizado modula]
-  → Utility     max(eat, sleep, wander)        [competição matemática]
+                medo × danger_priority
+  → Utility     max(eat, sleep, flee, wander)  [competição matemática]
   → Planner     goal → [MoveCommand, EatCommand]
+                hunt: sem comida lembrada, predadores caçam presas
+                lembradas → [MoveCommand, AttackCommand]
   → Executor    um comando por tick
 ```
 
 O planner só conhece **memórias** (o agente vai até onde *lembra* que havia
 comida — que pode não estar mais lá). O conhecimento é falível por design.
+
+A dieta (`Diet`) é dado, não código: `food_kinds` diz o que o agente colhe
+(humano: fruta; lobo: carniça) e `prey` quem ele caça. Na percepção, quem
+está na minha dieta vira memória `prey_seen`; quem me tem na dieta dele vira
+`threat_seen`. Nenhum sistema contém `if wolf`.
 
 ## Fluxos de composição (a regra de ouro em ação)
 
@@ -73,6 +82,14 @@ semente). O `LifecycleSystem` não sabe o que é uma árvore.
 recentes e ajusta `food_priority` → `PlanningSystem` multiplica o drive de
 fome por essa crença. Escassez percebida muda comportamento sem um único if
 de domínio.
+
+**Predador → presa → carniça → ossos**, só dados e eventos:
+`Diet` no lobo lista `prey=("human",)` → a percepção grava `prey_seen` no
+lobo e `threat_seen` no humano → no lobo, o planner de `eat` sem comida
+lembrada vira caça; no humano, o medo (`flee`) compete na Utility e
+`danger_priority` cresce na reflexão → o ataque mata → o `DeathSystem` cria
+o cadáver com `Food` (carniça) → o `FaunaSystem` retira o `Food` quando o
+ciclo chega em "bones". Nenhum sistema conhece "lobo".
 
 ## Determinismo
 

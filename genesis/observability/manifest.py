@@ -18,6 +18,7 @@ class Manifest(Resource):
     world_width: int = 0
     world_height: int = 0
     initial_agents: int = 0
+    initial_wolves: int = 0
     initial_trees: int = 0
 
     def to_dict(self):

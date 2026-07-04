@@ -3,6 +3,7 @@ from .aging_system import AgingSystem
 from .clock_system import ClockSystem
 from .death_system import DeathSystem
 from .emotion_system import EmotionSystem
+from .fauna_system import FaunaSystem
 from .flora_system import FloraSystem
 from .lifecycle_system import LifecycleSystem
 from .memory_system import MemorySystem
@@ -17,7 +18,8 @@ from .weather_system import WeatherSystem
 
 __all__ = [
     "ActionSystem", "AgingSystem", "ClockSystem", "DeathSystem",
-    "EmotionSystem", "FloraSystem", "LifecycleSystem", "MemorySystem",
+    "EmotionSystem", "FaunaSystem", "FloraSystem", "LifecycleSystem",
+    "MemorySystem",
     "MovementSystem", "NeedsSystem", "PerceptionSystem", "PlanningSystem",
     "ReflectionSystem", "ReproductionSystem", "SpatialIndexSystem",
     "WeatherSystem",

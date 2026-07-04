@@ -16,6 +16,7 @@ from genesis.components.belief import Beliefs
 from genesis.components.body import Body
 from genesis.components.brain import Brain
 from genesis.components.culture import Culture
+from genesis.components.diet import Diet
 from genesis.components.emotion import Emotion
 from genesis.components.genetics import random_genome
 from genesis.components.identity import Identity
@@ -44,6 +45,7 @@ from genesis.systems.aging_system import AgingSystem
 from genesis.systems.clock_system import ClockSystem
 from genesis.systems.death_system import DeathSystem
 from genesis.systems.emotion_system import EmotionSystem
+from genesis.systems.fauna_system import FaunaSystem
 from genesis.systems.flora_system import FloraSystem, tree_stages
 from genesis.systems.lifecycle_system import LifecycleSystem
 from genesis.systems.memory_system import MemorySystem
@@ -87,11 +89,13 @@ def build_world(config):
         world_width=config.world_width,
         world_height=config.world_height,
         initial_agents=config.initial_agents,
+        initial_wolves=config.initial_wolves,
         initial_trees=config.initial_trees,
     ))
 
     _spawn_trees(world, config, rng)
     _spawn_agents(world, config, rng)
+    _spawn_wolves(world, config, rng)
     return world
 
 
@@ -106,33 +110,56 @@ def _spawn_trees(world, config, rng):
         world.create_entity(Position(x, y), Species("tree"), lifecycle)
 
 
+def _spawn_creature(world, config, rng, name, species, diet, hunger_rate=0.0035):
+    genome = random_genome(rng)
+    x = rng.randint(0, config.world_width - 1)
+    y = rng.randint(0, config.world_height - 1)
+    world.create_entity(
+        Position(x, y),
+        Body(
+            age=rng.randint(1200, 2400),
+            mature_age=1200,
+            lifespan=rng.randint(6000, 9000),
+            speed=genome.get("speed"),
+        ),
+        Needs(
+            hunger=round(rng.uniform(0.1, 0.4), 3),
+            energy=round(rng.uniform(0.7, 1.0), 3),
+            hunger_rate=hunger_rate,
+        ),
+        Vision(radius=int(genome.get("vision", 6))),
+        MemoryStore(),
+        Emotion(),
+        Beliefs(),
+        Culture(),
+        Identity(name=name, generation=1),
+        Inventory(),
+        genome,
+        Brain(),
+        Species(species),
+        diet,
+    )
+
+
 def _spawn_agents(world, config, rng):
     for i in range(config.initial_agents):
-        genome = random_genome(rng)
-        x = rng.randint(0, config.world_width - 1)
-        y = rng.randint(0, config.world_height - 1)
-        world.create_entity(
-            Position(x, y),
-            Body(
-                age=rng.randint(1200, 2400),
-                mature_age=1200,
-                lifespan=rng.randint(6000, 9000),
-                speed=genome.get("speed"),
-            ),
-            Needs(
-                hunger=round(rng.uniform(0.1, 0.4), 3),
-                energy=round(rng.uniform(0.7, 1.0), 3),
-            ),
-            Vision(radius=int(genome.get("vision", 6))),
-            MemoryStore(),
-            Emotion(),
-            Beliefs(),
-            Culture(),
-            Identity(name=NAMES[i % len(NAMES)], generation=1),
-            Inventory(),
-            genome,
-            Brain(),
-            Species("human"),
+        _spawn_creature(
+            world, config, rng,
+            name=NAMES[i % len(NAMES)],
+            species="human",
+            diet=Diet(food_kinds=("fruit",)),
+        )
+
+
+def _spawn_wolves(world, config, rng):
+    for i in range(config.initial_wolves):
+        _spawn_creature(
+            world, config, rng,
+            name=f"Lobo-{i + 1}",
+            species="wolf",
+            diet=Diet(food_kinds=("corpse",), prey=("human",), damage=0.35),
+            # metabolismo de carnívoro: refeições grandes e raras
+            hunger_rate=0.002,
         )
 
 
@@ -145,6 +172,7 @@ def build_simulation(config=None):
     simulation.add_system(WeatherSystem())
     simulation.add_system(LifecycleSystem())
     simulation.add_system(FloraSystem())
+    simulation.add_system(FaunaSystem())
     simulation.add_system(NeedsSystem())
     simulation.add_system(SpatialIndexSystem())
     simulation.add_system(PerceptionSystem())

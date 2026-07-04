@@ -2,6 +2,7 @@ from .belief import Beliefs
 from .body import Body
 from .brain import Brain
 from .culture import Culture
+from .diet import Diet
 from .emotion import Emotion
 from .food import Food
 from .genetics import Genome
@@ -16,7 +17,7 @@ from .species import Species
 from .vision import Vision
 
 __all__ = [
-    "Beliefs", "Body", "Brain", "Culture", "Emotion", "Food", "Genome",
+    "Beliefs", "Body", "Brain", "Culture", "Diet", "Emotion", "Food", "Genome",
     "Identity", "Inventory", "Lifecycle", "Stage", "Memory", "MemoryStore",
     "MoveOrder", "Needs", "Position", "Species", "Vision",
 ]

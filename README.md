@@ -42,6 +42,8 @@ py -m pytest tests/ -q
   agente → cadáver → ossos → solo; chuva → lama → evaporação
 - **Cérebro matemático** — Needs → Drives → Utility → Planner → Executor
   (sem LLM, sem texto: números competindo)
+- **Cadeia alimentar** — dieta é dado (`Diet`), não código: lobos caçam
+  humanos, humanos fogem, cadáveres viram carniça; zero `if wolf`
 - **Memória, crenças e reflexão** — o que o agente vê vira memória; memórias
   viram crenças numéricas; crenças modulam a utility e se difundem entre
   vizinhos (embrião de cultura)

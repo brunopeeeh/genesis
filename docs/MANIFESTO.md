@@ -64,6 +64,9 @@ Exemplos nesta base de código:
 - Lama não alterou o movimento planejado — o custo vive no `Grid2D`,
   o `MovementSystem` o consome, o planner nunca soube.
 - Genética não alterou a Utility — genes modulam taxas, a decisão é a mesma.
+- Predação não alterou o cérebro — a dieta é dado (`Diet`); "caçar" é o
+  planner de comer quando só há presa lembrada, "fugir" é mais uma função
+  de utilidade competindo. Nenhum `if wolf` em lugar algum.
 - Ciclo biológico não alterou a cognição — cadáver é só outra entidade
   com `Lifecycle`.
 - Replay não alterou a simulação — é reconstrução por seed.
